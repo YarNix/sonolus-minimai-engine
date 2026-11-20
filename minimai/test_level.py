@@ -3,6 +3,7 @@ import json
 import re
 import shutil
 import struct
+import warnings
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Iterable
@@ -21,7 +22,7 @@ from minimai.lib.note import NoteKind, is_star
 from minimai.lib.slide import SlideKind, SlideTrackKind
 from minimai.lib.layout import SLIDE_TRACK_POINTS
 from minimai.level_builder import LevelBuilder, SlideTrackArg
-from minimai.simai import read_maidata
+from minimai.simai import SimaiWarning, read_maidata
 from minimai.tools import audio
 from minimai.tools.cleanup import (
     AUDIO_CACHE_DIR,
@@ -323,7 +324,8 @@ def test_simai():
         "1?-5[2:1],,,1@>4[4:1],,1V35[4:1],,1w5[4:2],,,"
         "1-5[160#8:3],,1-5[1##1],,"
         "C/B1/E8,A1,D3b,Cf,{#0.25}1`2`3,,,,"
-        "{4}Cx,B1bx,E3E8,CfE5,Cxh[2:1],,,,"
+        "{4}Cx,B1bx,E3E8,CfE5,Cxh[2:1],C1,,,"
+        "3-7x[4:1],,,,"
         "{4}1w5-1[2:1]~^1,,,,1w5-1[2:1]~4^1~6^1,,,,1w5w1[4:1]~6^1[4:1],,,,1w5-1[2:1]~^1w5~~~-1,,,,"
         # Lengths are fixed times: 4 quarter notes at 120 = 2 s, across a drop to 60 and back.
         "(120)7h[4:4]/3-7[4:4],(60),,(120),,,,"
@@ -453,10 +455,14 @@ def build_song_levels(folder: Path, *, has_ffmpeg: bool = True) -> Iterator[Leve
     for chart in charts:
         builder = LevelBuilder()
         try:
-            builder.parse_maidata(text, chart)
+            with warnings.catch_warnings(record=True) as caught:
+                warnings.simplefilter("always", SimaiWarning)
+                builder.parse_maidata(text, chart)
             entities = [Initialization(count_in_bpm=wholebpm), *builder.get_level()]
         except Exception as error:
             raise ValueError(f"{maidata_path}: &inote_{chart}: {error}") from error
+        for warning in caught:
+            print(f"{maidata_path}: &inote_{chart}: {warning.message}")
         # The chart starts &first seconds into the track.
         first = get_float_or_None(maidata, f"first_{chart}")
         if first is None:

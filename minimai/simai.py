@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+import warnings
 from dataclasses import dataclass, field
 
 from minimai.lib.game import button_shift
@@ -19,6 +20,10 @@ EXT_NOTE_FIREWORKS = "note_fireworks"
 ALL_EXTENSIONS = frozenset({EXT_WIFI_MULTI_CHAIN, EXT_NOTE_FIREWORKS})
 EXTENSIONS_KEY = "feat_ext"
 WIFI_BRANCH_CHAR = "~"
+
+
+class SimaiWarning(UserWarning):
+    """Chart text that is read, but with a part ignored."""
 
 
 def get_wifi_ends(start: int) -> tuple[int, int]:
@@ -230,7 +235,7 @@ def parse_slot(chart: SimaiChart, slot: str, closed: bool, extensions: frozenset
         state.advance()
 
 
-TOUCH_TOKEN = r"(?:[ABDE][1-8]|C[12]?)[bfhx]*(?:\[[^\]]*\])?[bfhx]*"
+TOUCH_TOKEN = r"(?:[ABDE][1-8]|C\d?)[bfhx]*(?:\[[^\]]*\])?[bfhx]*"
 
 
 def parse_group(group: str, beat: float, state: SimaiState, extensions: frozenset[str] = ALL_EXTENSIONS) -> SimaiGroup:
@@ -276,13 +281,18 @@ def parse_length(text: str, state: SimaiState) -> SimaiLength:
 
 def parse_note(token: str, state: SimaiState, extensions: frozenset[str] = ALL_EXTENSIONS) -> SimaiNote:
     if token[0] in "ABCDE":
-        match = re.fullmatch(r"([ABDE][1-8]|C[12]?)([bfhx]*)(?:\[([^\]]*)\])?([bfhx]*)", token)
+        match = re.fullmatch(r"([ABDE][1-8]|C\d?)([bfhx]*)(?:\[([^\]]*)\])?([bfhx]*)", token)
         if match is None:
             raise ValueError(f"Invalid touch {token!r}")
         flags = match.group(2) + match.group(4)
         length = parse_length(match.group(3), state) if match.group(3) is not None else None
+        sensor = match.group(1)
+        if sensor.startswith("C"):
+            if sensor not in ("C", "C1", "C2"):
+                warnings.warn(f"The number after 'C' is ignored: {token!r}", SimaiWarning)
+            sensor = "C"
         return SimaiTouch(
-            "C" if match.group(1).startswith("C") else match.group(1),
+            sensor,
             brk="b" in flags,
             ex="x" in flags,
             firework="f" in flags,
@@ -317,14 +327,28 @@ def parse_note(token: str, state: SimaiState, extensions: frozenset[str] = ALL_E
     headless = "?" in flags or "!" in flags
     if headless and "f" in flags:
         raise ValueError(f"A headless slide has no head for a firework: {token!r}")
+    track_texts = rest.split("*")
+    ignored = []
+    for index in range(1, len(track_texts)):
+        markers = re.match(r"[bfx$@?!]*", track_texts[index]).group()
+        ignored.append(markers)
+        track_texts[index] = track_texts[index][len(markers):]
+    slides = [parse_slide(button, track_text, state, extensions) for track_text in track_texts]
+    for markers in ignored:
+        if markers:
+            warnings.warn(f"{markers!r} before a '*' track's shape does nothing: {token!r}", SimaiWarning)
+    # ``x`` after a segment's end also goes on the head.
+    ex_count = flags.count("x") + sum(text.count("x") for text in track_texts)
+    if ex_count > 1:
+        warnings.warn(f"'x' given more than once: {token!r}", SimaiWarning)
     return SimaiSlideNote(
         button,
         brk="b" in flags,
-        ex="x" in flags,
+        ex=ex_count > 0,
         firework="f" in flags,
         tap_head="@" in flags,
         headless=headless,
-        slides=[parse_slide(button, track_text, state, extensions) for track_text in rest.split("*")],
+        slides=slides,
     )
 
 
@@ -339,7 +363,10 @@ def check_firework(flags: str, text: str, extensions: frozenset[str]):
 def parse_segments(
     start: int, text: str, state: SimaiState, extensions: frozenset[str] = ALL_EXTENSIONS
 ) -> tuple[list[SimaiSegment], bool]:
-    """Shapes, end buttons, optional ``[length]``, ``b`` and ``f`` per segment; returns (segments, break)."""
+    """Shapes, end buttons, optional ``[length]``, ``b``, ``f`` and ``x`` per segment; returns (segments, break).
+
+    ``x`` is the head's and is read by ``parse_note``.
+    """
     segments: list[SimaiSegment] = []
     brk = False
     pos = 0
@@ -355,9 +382,11 @@ def parse_segments(
         end = int(text[pos])
         pos += 1
         segment = SimaiSegment(shape, start, end, turn)
-        while pos < len(text) and text[pos] in "bf[":
+        while pos < len(text) and text[pos] in "bfx[":
             if text[pos] == "b":
                 brk = True
+                pos += 1
+            elif text[pos] == "x":
                 pos += 1
             elif text[pos] == "f":
                 check_firework("f", text, extensions)

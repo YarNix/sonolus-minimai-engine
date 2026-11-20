@@ -2,6 +2,8 @@
 
 Whitespace (spaces, tabs, line breaks) is ignored everywhere.
 
+Text that can't be read stops the chart with an error. A few harmless forms are read with a part ignored and give a warning instead, which the build prints with the chart's name.
+
 ## Timing
 
 | Syntax | Meaning |
@@ -28,7 +30,7 @@ Text after the last comma is placed but doesn't move time forward.
 | `1$` | Star-shaped tap, no spin. |
 | `1$$` | Star-shaped tap, spinning. |
 | `5h[2:1]` | Hold. `5h` without a length is a zero-length hold. Combines with `b` and `x`. |
-| `B1`, `D4`, `E8` | Touch. `C`, `C1`, `C2` are all the center. |
+| `B1`, `D4`, `E8` | Touch. `C`, `C1`, `C2` are all the center. Another number after `C` (`C8`) is ignored with a warning. |
 | `Cb` | Break touch. |
 | `Cf` | Touch with a firework. On other notes see [Fireworks](#fireworks-extension-note_fireworks). |
 | `Cx` | EX touch. Combines with `b`. |
@@ -67,7 +69,7 @@ Used by holds and slides.
 ## Slides
 
 ```
-<start>[head options]<shape><end>[length][b][f]
+<start>[head options]<shape><end>[length][b][f][x]
 ```
 
 ### Shapes
@@ -91,6 +93,7 @@ Used by holds and slides.
 | `1-5[4:1]` | Star head. |
 | `1b-5[4:1]` | Break star head (the slide itself isn't break). |
 | `1x-5[4:1]` | EX star head. |
+| `1-5x[4:1]` | The same. `x` may go after any segment's end; more than one `x` gives a warning. |
 | `1@-5[4:1]` | Tap head instead of a star. |
 | `1?-5[4:1]`, `1!-5[4:1]` | No head. `!` is treated like `?`. |
 | `1-5[4:1]b` | Break slide. `b` may also go before the length. |
@@ -102,6 +105,8 @@ Used by holds and slides.
 ```
 1-4[4:3]*-6[8:5]
 ```
+
+Head options before a later track's shape (`1-4[4:3]*b-6[8:5]`) do nothing and give a warning.
 
 ### Chains
 
