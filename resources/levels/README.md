@@ -38,7 +38,8 @@ Each folder's levels get a background item, `resources/backgrounds/level-<folder
 - Otherwise, with a `bg` cover, it's the cover cut to a centred square and clipped to a circle.
 - With neither, the levels use the engine's background.
 
-Both are darkened by a mask (`#0009`), which players can change in Sonolus' background settings. Making them
+Both are darkened by a mask (`#0009`), which players can change in Sonolus' background settings. They share the
+same scope, so a change applies to every level background. Making them
 needs Pillow (`uv sync --extra tools`); without it, the levels keep the engine's background.
 
 ## Audio

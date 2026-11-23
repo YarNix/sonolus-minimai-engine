@@ -366,6 +366,8 @@ LEVELS_DIR = Path(__file__).parent.parent / "resources" / "levels"
 BACKGROUND_PX = 1024
 # Darkens the background under the notes (Sonolus' background mask; players can change it).
 BACKGROUND_MASK = "#0009"
+# Level backgrounds share the players' blur and mask settings.
+BACKGROUND_SCOPE = "maimai"
 
 
 def build_resource_levels(levels_dir: Path = LEVELS_DIR) -> Iterator[Level]:
@@ -510,7 +512,7 @@ def build_level_background(folder: Path, background: Path | None, cover: Path | 
     thumbnail.save(target / "thumbnail.png")
     (target / "data.json").write_text(json.dumps(data, indent=4) + "\n", encoding="utf-8")
     (target / "configuration.json").write_text(
-        json.dumps({"blur": 0, "mask": BACKGROUND_MASK}, indent=4) + "\n", encoding="utf-8"
+        json.dumps({"scope": BACKGROUND_SCOPE, "blur": 0, "mask": BACKGROUND_MASK}, indent=4) + "\n", encoding="utf-8"
     )
     item = {
         "version": 2,
