@@ -279,6 +279,16 @@ class Options:
         step=0.01,
         unit=StandardText.PERCENTAGE_UNIT,
     )
+    judgment_counter_alpha: float = slider_option(
+        name="Show judgment breakdown in watch mode",
+        scope="Maimai",
+        category=graphics,
+        default=1,
+        min=0,
+        max=1,
+        step=0.05,
+        unit=StandardText.PERCENTAGE_UNIT,
+    )
     judge_text: int = select_option(
         name="Judge Text",
         scope="Maimai",

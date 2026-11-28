@@ -1,43 +1,44 @@
 from __future__ import annotations
 
-from sonolus.script.archetype import EntityRef, WatchArchetype, entity_data, imported
+from sonolus.script.archetype import EntityRef, StandardImport, WatchArchetype, entity_data, imported
 from sonolus.script.globals import level_memory
 
-from minimai.lib.game import Button
-from minimai.lib.scoring import get_break_base, get_break_bonus, get_normal_base
-
+from minimai.lib.counter import CategoryCounts
+from minimai.lib.game import ArcadeJudgment, Button
+from minimai.lib.scoring import NoteCategory
 
 class WatchScoredBase(WatchArchetype):
-    """Notes that can be scored. Without a replay, the scored ones are linked in judgment order, each
-    with the totals once it is judged, for the center counter."""
+    """Scored notes. The judged ones are linked in judgment order: the score timeline (watch/counters.py)."""
+    # From the replay. Without one, set in preprocess: a critical perfect when the note is due.
+    judged_time: float = imported(name="judgedTime")
+    arcade_judgment: ArcadeJudgment = imported(name="arcadeJudgment")
+    accuracy: StandardImport.ACCURACY
+    standard_judgment: StandardImport.JUDGMENT
+
     score_next: EntityRef[WatchScoredBase] = entity_data()
     score_prev: EntityRef[WatchScoredBase] = entity_data()
-    score_time: float = entity_data()
-    # This note's score until ``build_score_timeline``, then the totals up to it.
-    score_count: int = entity_data()
-    score_base: float = entity_data()
-    score_bonus: float = entity_data()
 
-    def add_to_score_timeline(self, at: float, weight: float, is_break: bool):
-        """Preprocess, without a replay: a critical perfect ``at``."""
-        self.score_time = at
-        self.score_count = 1
-        if is_break:
-            self.score_base = get_break_base()
-            self.score_bonus = get_break_bonus()
-        else:
-            self.score_base = get_normal_base() * weight
-            self.score_bonus = 0
+    @property
+    def note_category(self) -> NoteCategory:
+        return NoteCategory.TAP  # Stub for override
+
+    def add_to_score_timeline(self):
+        """Preprocess, for a scored note: added to its category's total, and linked if judged."""
+        ScoreTimeline.totals[self.note_category] += 1
+        if self.arcade_judgment == ArcadeJudgment.NONE:
+            return
         self.score_next.index = ScoreTimeline.head.index
         ScoreTimeline.head.index = self.index
 
 
 @level_memory
 class ScoreTimeline:
-    # Without a replay: the first scored note to be judged (``build_score_timeline``).
+    # The first judged note (sorted by build_score_timeline).
     head: EntityRef[WatchScoredBase]
     # When End at 0 Life drops the notes left (1e8: never).
     challenge_end_time: float
+    # Scored notes by NoteCategory.
+    totals: CategoryCounts
 
 
 def get_challenge_end_time() -> float:

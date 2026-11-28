@@ -5,7 +5,7 @@ from minimai.lib.counter import draw_center_counter
 
 
 class CenterCounter(PlayArchetype):
-    name = archetype_names.CENTER_COUNTER
+    name = archetype_names.COUNTERS
 
     def spawn_order(self) -> float:
         return -1e8

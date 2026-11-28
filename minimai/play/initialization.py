@@ -6,6 +6,7 @@ from minimai.lib.effect import SfxMemory, schedule_count_in
 from minimai.lib.hitbox import init_hitboxes
 from minimai.lib.hold import init_hold_life, init_hold_score
 from minimai.lib.initialization import init_common
+from minimai.lib.layout import init_counter_layout
 from minimai.lib.note import init_note_life, init_note_score
 from minimai.lib.scoring import init_score_multiplier, init_life_challenge
 from minimai.lib.slide import init_slide_life, init_slide_score
@@ -56,6 +57,7 @@ class Initialization(PlayArchetype):
         init_skin()
         init_particles()
         init_ui()
+        init_counter_layout()
         init_buckets()
         init_life_challenge()
         init_score()

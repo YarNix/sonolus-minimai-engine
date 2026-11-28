@@ -16,12 +16,15 @@ from sonolus.script.vec import Vec2
 from minimai.lib.counter import CenterDisplay
 from minimai.lib.layout import (
     SONOLUS_COMBO_HEIGHT,
-    SONOLUS_JUDGMENT_HEIGHT,
     TUTORIAL_INSTRUCTION_CENTER,
     TUTORIAL_INSTRUCTION_SIZE,
+    UI_BAR_HEIGHT,
+    UI_GAP,
+    UI_PROGRESS_GRAPH_HEIGHT,
     Layout,
     get_sonolus_judgment_anchor,
-    get_view_safe_area,
+    get_sonolus_judgment_height,
+    get_ui_box,
     layout_px_size,
     layout_ring_point,
     to_screen,
@@ -77,13 +80,10 @@ ui_config = UiConfig(
 def init_ui():
     ui = runtime_ui()
 
-    gap = 0.05
+    gap = UI_GAP
     # Laid out in the view, then turned onto the screen with it.
     rotation = Layout.view_angle * 180 / pi
-    box = get_view_safe_area().shrink(Vec2(gap, gap))
-    min_x_extent = min(box.r, -box.l)
-    box.r = min_x_extent
-    box.l = -min_x_extent
+    box = get_ui_box()
     # show_ui = not Options.hide_ui
     show_ui = True
     # The center counter shows it, unless Center Display asks for Sonolus' (the life counter takes the center first).
@@ -95,7 +95,7 @@ def init_ui():
         anchor=to_screen(box.tr),
         pivot=Vec2(1, 1),
         rotation=rotation,
-        dimensions=Vec2(0.15, 0.15) * ui.menu_config.scale,
+        dimensions=Vec2(UI_BAR_HEIGHT, UI_BAR_HEIGHT) * ui.menu_config.scale,
         alpha=ui.menu_config.alpha * show_ui,
         horizontal_align=HorizontalAlign.CENTER,
         background=True,
@@ -104,7 +104,7 @@ def init_ui():
         anchor=to_screen(box.tl),
         pivot=Vec2(0, 1),
         rotation=rotation,
-        dimensions=Vec2(0.75, 0.15) * ui.primary_metric_config.scale,
+        dimensions=Vec2(0.75, UI_BAR_HEIGHT) * ui.primary_metric_config.scale,
         alpha=ui.primary_metric_config.alpha * show_ui,
         horizontal_align=HorizontalAlign.LEFT,
         background=True,
@@ -119,10 +119,10 @@ def init_ui():
         background=False,
     )
     ui.secondary_metric_bar.update(
-        anchor=to_screen(box.tr - Vec2(gap, 0) - Vec2(0.15, 0) * ui.menu_config.scale),
+        anchor=to_screen(box.tr - Vec2(gap, 0) - Vec2(UI_BAR_HEIGHT, 0) * ui.menu_config.scale),
         pivot=Vec2(1, 1),
         rotation=rotation,
-        dimensions=Vec2(0.55, 0.15) * ui.secondary_metric_config.scale,
+        dimensions=Vec2(0.55, UI_BAR_HEIGHT) * ui.secondary_metric_config.scale,
         alpha=ui.secondary_metric_config.alpha * show_ui,
         horizontal_align=HorizontalAlign.LEFT,
         background=True,
@@ -131,7 +131,7 @@ def init_ui():
         anchor=to_screen(
             box.tr
             - Vec2(gap, 0)
-            - Vec2(0.15, 0) * ui.menu_config.scale
+            - Vec2(UI_BAR_HEIGHT, 0) * ui.menu_config.scale
             - Vec2(0.035, 0.035) * ui.secondary_metric_config.scale
         ),
         pivot=Vec2(1, 1),
@@ -163,7 +163,7 @@ def init_ui():
         horizontal_align=HorizontalAlign.CENTER,
         background=False,
     )
-    judgment_height = layout_px_size(SONOLUS_JUDGMENT_HEIGHT) * ui.judgment_config.scale
+    judgment_height = get_sonolus_judgment_height()
     ui.judgment.update(
         anchor=to_screen(get_sonolus_judgment_anchor(judgment_height)),
         pivot=Vec2(0.5, 0.5),
@@ -177,16 +177,16 @@ def init_ui():
         anchor=to_screen(box.bl),
         pivot=Vec2(0, 0),
         rotation=rotation,
-        dimensions=Vec2(box.w, 0.15 * ui.progress_config.scale),
+        dimensions=Vec2(box.w, UI_BAR_HEIGHT * ui.progress_config.scale),
         alpha=ui.progress_config.alpha * show_ui,
         horizontal_align=HorizontalAlign.CENTER,
         background=True,
     )
     ui.progress_graph.update(
-        anchor=to_screen(box.bl + Vec2(0, gap + 0.15 * ui.progress_config.scale)),
+        anchor=to_screen(box.bl + Vec2(0, gap + UI_BAR_HEIGHT * ui.progress_config.scale)),
         pivot=Vec2(0, 0),
         rotation=rotation,
-        dimensions=Vec2(box.w, 0.3 * ui.progress_config.scale),
+        dimensions=Vec2(box.w, UI_PROGRESS_GRAPH_HEIGHT * ui.progress_config.scale),
         alpha=ui.progress_config.alpha * show_ui,
         horizontal_align=HorizontalAlign.CENTER,
         background=True,

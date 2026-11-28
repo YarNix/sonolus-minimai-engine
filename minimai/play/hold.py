@@ -14,10 +14,15 @@ from minimai.lib.game import ArcadeJudgment, apply_button_mirror_option
 from minimai.lib.effect import emit_firework_sfx, emit_hold_end_sfx, emit_tap_sfx, report_note_time, schedule_guide_sfx
 from minimai.lib.initialization import init_common
 from minimai.lib.judge_text import button_slot, spawn_judge_text
-from minimai.lib.layout import layout_button_firework_center, layout_button_judge_text, layout_hold_effect, layout_tap_effect
+from minimai.lib.layout import (
+    layout_button_firework_center,
+    layout_button_judge_text,
+    layout_hold_effect,
+    layout_tap_effect,
+)
 from minimai.lib.particle import destroy_hold_glow, spawn_tap_effect, update_hold_glow
 from minimai.lib.firework import spawn_firework
-from minimai.lib.scoring import BaseWeight, add_note_to_total, report_score, is_challenge_over
+from minimai.lib.scoring import NoteCategory, add_note_to_total, report_score, is_challenge_over, get_note_weight
 from minimai.lib.hold import HoldState, HoldKind, draw_hold, is_break_hold, is_ex_hold
 from minimai.lib.input_state import InputState
 from minimai.lib.options import Options
@@ -56,9 +61,13 @@ class BaseHold(ButtonBaseInput):
     judged_time: float = exported(name="judgedTime")
     arcade_judgment: ArcadeJudgment = exported(name="arcadeJudgment")
 
+    @property
+    def note_category(self) -> NoteCategory:
+        return NoteCategory.BREAK if is_break_hold(self.kind) else NoteCategory.HOLD
+
     @classmethod
     def score_weight(cls) -> float:
-        return BaseWeight.HOLD
+        return get_note_weight(NoteCategory.HOLD)
 
     def spawn_order(self) -> float:
         return self.start_time
@@ -84,7 +93,7 @@ class BaseHold(ButtonBaseInput):
 
         if self.is_scored:
             report_note_time(self.target_time)
-            add_note_to_total(self.score_weight(), is_break_hold(self.kind))
+            add_note_to_total(self.note_category)
 
     def initialize(self):
         Streams.hold_states[self.index][STREAM_START_TIME] = HoldState.DEFAULT
@@ -129,7 +138,7 @@ class BaseHold(ButtonBaseInput):
         if self.is_judged:
             # Judged in update_parallel
             # Despawn deferred until the score is reported
-            report_score(self.score_weight(), is_break_hold(self.kind), self.judgment)
+            report_score(self.note_category, self.judgment)
             self.despawn = True
             return
         if self.is_scored and not self.is_head_judged and time() in self.input_interval:

@@ -12,17 +12,19 @@ from sonolus.script.archetype import LifeInfo
 from minimai.lib.game import ArcadeJudgment
 from minimai.lib.options import Options
 
-class BaseWeight:
-    """Base weight of each note types; Break doesn't have weight, and use different base"""
-    TAP = 1.0
-    HOLD = 2.0
-    SLIDE = 3.0
-
 class JudgmentMultiplier:
     PERFECT = 1.0
     GREAT = 0.8
     GOOD = 0.5
     MISS = 0.0
+
+class NoteCategory(IntEnum):
+    """What a note scores as (get_note_weight). Touch holds are holds; every break is a break."""
+    TAP = 0
+    HOLD = 1
+    SLIDE = 2
+    TOUCH = 3
+    BREAK = 4
 
 class Grade(IntEnum):
     """The best result still reachable."""
@@ -99,13 +101,13 @@ def set_score_snapshot(snapshot: ScoreSnapshot):
     ScoreMemory.life = snapshot.life
 
 
-def add_note_to_total(weight: float, is_break: bool):
+def add_note_to_total(category: NoteCategory):
     """For a scored note (preprocess)."""
-    if is_break:
+    if category == NoteCategory.BREAK:
         ScoreMemory.total_base += get_break_base()
         ScoreMemory.total_bonus += get_break_bonus()
     else:
-        ScoreMemory.total_base += get_normal_base() * weight
+        ScoreMemory.total_base += get_normal_base() * get_note_weight(category)
     ScoreMemory.total_dx += get_dx()
     update_life()
 
@@ -119,6 +121,13 @@ def get_base_rate(judgment: ArcadeJudgment) -> float:
         result = 0.8
     elif judgment == ArcadeJudgment.GOOD:
         result = 0.5
+    return result
+
+def get_fast_late(judgment: ArcadeJudgment, error: float) -> int:
+    """-1 fast, 1 late, 0 neither: every hit but a critical perfect, with an error (hit minus target time)."""
+    result = 0
+    if ArcadeJudgment.CRITICAL_PERFECT < judgment < ArcadeJudgment.MISS and error != 0:
+        result = -1 if error < 0 else 1
     return result
 
 def get_normal_base(judgment: ArcadeJudgment = ArcadeJudgment.CRITICAL_PERFECT) -> float:
@@ -203,10 +212,11 @@ def is_challenge_over() -> bool:
     return Options.life_challenge > 0 and Options.end_at_zero_life and ScoreMemory.life <= 0
 
 
-def report_score(weight: float, is_break: bool, judgment: ArcadeJudgment):
+def report_score(category: NoteCategory, judgment: ArcadeJudgment):
     """A scored note's final judgment (sequential callbacks only)."""
     if judgment == ArcadeJudgment.NONE:
         return
+    is_break = category == NoteCategory.BREAK
     if is_break:
         earned = get_break_base(judgment)
         ScoreMemory.base_earned += earned
@@ -215,6 +225,7 @@ def report_score(weight: float, is_break: bool, judgment: ArcadeJudgment):
         ScoreMemory.bonus_earned += bonus
         ScoreMemory.bonus_lost += get_break_bonus() - bonus
     else:
+        weight = get_note_weight(category)
         earned = get_normal_base(judgment) * weight
         ScoreMemory.base_earned += earned
         ScoreMemory.base_lost += get_normal_base() * weight - earned
@@ -286,6 +297,17 @@ def get_dx_rank_margin() -> int:
 
 # Break use their how weight for scoring
 MAX_BREAK_WEIGHT = get_break_base() / get_normal_base()
+
+def get_note_weight(category: NoteCategory) -> float:
+    """Base score against a tap's. A break's base doesn't scale (get_break_base); this is its largest."""
+    result = 1.0
+    if category == NoteCategory.HOLD:
+        result = 2.0
+    elif category == NoteCategory.SLIDE:
+        result = 3.0
+    elif category == NoteCategory.BREAK:
+        result = MAX_BREAK_WEIGHT
+    return result
 
 def init_score_multiplier():
     level_score().update(

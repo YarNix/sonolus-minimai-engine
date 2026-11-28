@@ -15,9 +15,10 @@ from minimai.lib.judge_text import spawn_judge_text, touch_slot
 from minimai.lib.layout import layout_sensor_firework_center, layout_touch_effect, layout_touch_judge_text
 from minimai.lib.options import Options
 from minimai.lib.particle import spawn_touch_effect
-from minimai.lib.scoring import BaseWeight, add_note_to_total
+from minimai.lib.scoring import NoteCategory, add_note_to_total, get_note_weight
 from minimai.lib.touch import TouchKind, draw_touch, get_touch_appear_duration, is_break_touch
 from minimai.lib.touch_overlap import register_touch_overlap
+from minimai.typing import override_archetype
 from minimai.watch.base import WatchScoredBase, get_challenge_end_time
 
 
@@ -27,20 +28,19 @@ class WatchBaseTouch(WatchScoredBase):
     beat: StandardImport.BEAT
     speed: float = imported(default=1)
 
-    # From the replay. Without one, a critical perfect at the target time.
-    judged_time: float = imported(name="judgedTime")
-    arcade_judgment: ArcadeJudgment = imported(name="arcadeJudgment")
-    standard_judgment: StandardImport.JUDGMENT
-    accuracy: StandardImport.ACCURACY
-
     kind: TouchKind = entity_data()
     start_time: float = entity_data()
     target_time: float = entity_data()
     exit_time: float = entity_data()
 
+    @override_archetype()
+    @property
+    def note_category(self) -> NoteCategory:
+        return NoteCategory.BREAK if is_break_touch(self.kind) else NoteCategory.TOUCH
+
     @classmethod
     def score_weight(cls) -> float:
-        return BaseWeight.TAP
+        return get_note_weight(NoteCategory.TOUCH)
 
     def preprocess(self):
         init_common()
@@ -56,13 +56,13 @@ class WatchBaseTouch(WatchScoredBase):
         if not self.is_scored:
             return
         report_note_time(self.target_time)
-        add_note_to_total(self.score_weight(), is_break_touch(self.kind))
+        add_note_to_total(self.note_category)
         self.result.target_time = self.target_time
         if not is_replay():
             self.arcade_judgment = ArcadeJudgment.CRITICAL_PERFECT
             self.judged_time = self.target_time
             self.standard_judgment = Judgment.PERFECT
-            self.add_to_score_timeline(self.judged_time, self.score_weight(), is_break_touch(self.kind))
+        self.add_to_score_timeline()
         if not is_hit(self.arcade_judgment):
             self.result.bucket = Bucket(-1)
         elif self.result.bucket.id != -1:

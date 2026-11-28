@@ -53,6 +53,8 @@ hold_end_point_cell = [64, 64]
 touch_hold_border_cell = [211, 210]
 judge_text_cell = [223, 82]
 fast_late_cell = [217, 76]
+# The box the engine draws Mai Watch Judge sprites in (lib/layout.py).
+watch_judge_box = [150, 32]
 slide_ok_curve_cell = [410, 180]
 slide_ok_straight_cell = [428, 140]
 slide_ok_wifi_cell = [668, 188]
@@ -254,6 +256,14 @@ y4 = { y1 = -0.5, y2 = 1.5 }
 "Mai Judge Great Late" = { source = "JudgeTextSkins/judge_text_great_late.png", canvas = { size = "$judge_text_cell" } }
 "Mai Judge Good Fast" = { source = "JudgeTextSkins/judge_text_good_fast.png", canvas = { size = "$judge_text_cell" } }
 "Mai Judge Good Late" = { source = "JudgeTextSkins/judge_text_good_late.png", canvas = { size = "$judge_text_cell" } }
+# Watch mode's judgment rows: the judge texts, fitted to one box by their transform.
+"Mai Watch Judge Critical Perfect" = { source = "JudgeTextSkins/judge_text_cPerfect.png", canvas = { size = "$judge_text_cell" }, fit = { box = "$watch_judge_box" } }
+"Mai Watch Judge Perfect" = { source = "JudgeTextSkins/judge_text_perfect.png", canvas = { size = "$judge_text_cell" }, fit = { box = "$watch_judge_box" } }
+"Mai Watch Judge Great" = { source = "JudgeTextSkins/judge_text_great.png", canvas = { size = "$judge_text_cell" }, fit = { box = "$watch_judge_box" } }
+"Mai Watch Judge Good" = { source = "JudgeTextSkins/judge_text_good.png", canvas = { size = "$judge_text_cell" }, fit = { box = "$watch_judge_box" } }
+"Mai Watch Judge Miss" = { source = "JudgeTextSkins/judge_text_miss.png", canvas = { size = "$judge_text_cell" }, fit = { box = "$watch_judge_box" } }
+"Mai Watch Judge Fast" = { source = "JudgeTextSkins/fast.png", canvas = { size = "$fast_late_cell", stretch = true }, fit = { box = "$watch_judge_box" } }
+"Mai Watch Judge Late" = { source = "JudgeTextSkins/late.png", canvas = { size = "$fast_late_cell", stretch = true }, fit = { box = "$watch_judge_box" } }
 
 # Firework
 "Mai Firework Ray 1" = { source = "FireworkSkins/firework_ray_1.png" }

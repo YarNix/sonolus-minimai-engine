@@ -37,7 +37,7 @@ from minimai.lib.layout import (
 )
 from minimai.lib.particle import destroy_hold_glow, spawn_tap_effect, update_hold_glow
 from minimai.lib.firework import spawn_firework
-from minimai.lib.scoring import BaseWeight, add_note_to_total, report_score, is_challenge_over
+from minimai.lib.scoring import NoteCategory, add_note_to_total, report_score, is_challenge_over, get_note_weight
 from minimai.lib.options import Options
 from minimai.lib.streams import STREAM_START_TIME, Streams
 from minimai.lib.game import ArcadeJudgment, apply_sensor_mirror_option
@@ -88,9 +88,13 @@ class BaseTouchHold(TouchBaseInput):
     body_group_time: float = shared_memory()
     body_group_held: int = shared_memory()
 
+    @property
+    def note_category(self) -> NoteCategory:
+        return NoteCategory.BREAK if is_break_touch_hold(self.kind) else NoteCategory.HOLD
+
     @classmethod
     def score_weight(cls) -> float:
-        return BaseWeight.HOLD
+        return get_note_weight(NoteCategory.HOLD)
 
     def spawn_order(self) -> float:
         return self.start_time
@@ -115,7 +119,7 @@ class BaseTouchHold(TouchBaseInput):
 
         if self.is_scored:
             report_note_time(self.target_time)
-            add_note_to_total(self.score_weight(), is_break_touch_hold(self.kind))
+            add_note_to_total(self.note_category)
 
     def initialize(self):
         Streams.hold_states[self.index][STREAM_START_TIME] = HoldState.DEFAULT
@@ -160,7 +164,7 @@ class BaseTouchHold(TouchBaseInput):
         if self.is_judged:
             # Judged in update_parallel
             # Despawn deferred until the score is reported
-            report_score(self.score_weight(), is_break_touch_hold(self.kind), self.judgment)
+            report_score(self.note_category, self.judgment)
             self.despawn = True
             return
         if self.is_scored and not self.is_head_judged and time() in self.input_interval:

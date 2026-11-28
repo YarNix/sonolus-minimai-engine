@@ -25,7 +25,8 @@ from minimai.lib.note import (
 )
 from minimai.lib.options import Options
 from minimai.lib.particle import spawn_tap_effect
-from minimai.lib.scoring import BaseWeight, add_note_to_total
+from minimai.lib.scoring import NoteCategory, add_note_to_total, get_note_weight
+from minimai.typing import override_archetype
 from minimai.watch.base import WatchButtonBase, get_challenge_end_time
 
 
@@ -35,20 +36,19 @@ class WatchBaseNote(WatchButtonBase):
     has_custom_rotation: bool = imported(name="hasCustomRotation", default=False)
     import_rotate_speed: float = imported(name="rotateSpeed", default=0)
 
-    # From the replay. Without one, a critical perfect at the target time.
-    judged_time: float = imported(name="judgedTime")
-    arcade_judgment: ArcadeJudgment = imported(name="arcadeJudgment")
-    standard_judgment: StandardImport.JUDGMENT
-    accuracy: StandardImport.ACCURACY
-
     kind: NoteKind = entity_data()
 
     rotate_speed: float = entity_memory()
     slide_rotate_speed: float = shared_memory()
 
+    @override_archetype()
+    @property
+    def note_category(self) -> NoteCategory:
+        return NoteCategory.BREAK if is_break(self.kind) else NoteCategory.TAP
+
     @classmethod
     def score_weight(cls) -> float:
-        return BaseWeight.TAP
+        return get_note_weight(NoteCategory.TAP)
 
     def preprocess(self):
         init_common()
@@ -67,13 +67,13 @@ class WatchBaseNote(WatchButtonBase):
         if not self.is_scored:
             return
         report_note_time(self.target_time)
-        add_note_to_total(self.score_weight(), is_break(self.kind))
+        add_note_to_total(self.note_category)
         self.result.target_time = self.target_time
         if not is_replay():
             self.arcade_judgment = ArcadeJudgment.CRITICAL_PERFECT
             self.judged_time = self.target_time
             self.standard_judgment = Judgment.PERFECT
-            self.add_to_score_timeline(self.judged_time, self.score_weight(), is_break(self.kind))
+        self.add_to_score_timeline()
         if not is_hit(self.arcade_judgment):
             self.result.bucket = Bucket(-1)
         elif self.result.bucket.id != -1:

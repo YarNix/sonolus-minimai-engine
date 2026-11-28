@@ -18,7 +18,7 @@ from minimai.lib.judge_text import spawn_judge_text, touch_slot
 from minimai.lib.layout import layout_sensor_firework_center, layout_touch_effect, layout_touch_judge_text
 from minimai.lib.particle import spawn_touch_effect
 from minimai.lib.firework import spawn_firework
-from minimai.lib.scoring import BaseWeight, add_note_to_total, report_score, is_challenge_over
+from minimai.lib.scoring import NoteCategory, add_note_to_total, report_score, is_challenge_over, get_note_weight
 from minimai.lib.touch import TouchKind, draw_touch, get_touch_appear_duration, is_break_touch, is_ex_touch
 from minimai.lib.game import ArcadeJudgment, apply_sensor_mirror_option
 from minimai.lib.touch_overlap import register_touch_overlap
@@ -37,9 +37,13 @@ class BaseTouch(TouchBaseInput):
     judged_time: float = exported(name="judgedTime")
     arcade_judgment: ArcadeJudgment = exported(name="arcadeJudgment")
 
+    @property
+    def note_category(self) -> NoteCategory:
+        return NoteCategory.BREAK if is_break_touch(self.kind) else NoteCategory.TOUCH
+
     @classmethod
     def score_weight(cls) -> float:
-        return BaseWeight.TAP
+        return get_note_weight(NoteCategory.TOUCH)
 
     def spawn_order(self) -> float:
         return self.start_time
@@ -63,7 +67,7 @@ class BaseTouch(TouchBaseInput):
 
         if self.is_scored:
             report_note_time(self.target_time)
-            add_note_to_total(self.score_weight(), is_break_touch(self.kind))
+            add_note_to_total(self.note_category)
 
     def initialize(self):
         if is_challenge_over():
@@ -81,7 +85,7 @@ class BaseTouch(TouchBaseInput):
         if self.judgment != ArcadeJudgment.NONE:
             # Judged in update_parallel
             # Despawn deferred until the score is reported
-            report_score(self.score_weight(), is_break_touch(self.kind), self.judgment)
+            report_score(self.note_category, self.judgment)
             self.despawn = True
             return
         register_touch_overlap(self.sensor, self.start_time, self.index, self.kind)
@@ -125,7 +129,7 @@ class BaseTouch(TouchBaseInput):
         error = self.judgment_window.good.clamp(actual_time - self.target_time)
         self.set_result(judgment, error)
         self.register_group_hit(self.judgment, self.result.accuracy)
-        report_score(self.score_weight(), is_break_touch(self.kind), self.judgment)
+        report_score(self.note_category, self.judgment)
         self.despawn = True
 
     def set_result(self, judgment: ArcadeJudgment, error: float):

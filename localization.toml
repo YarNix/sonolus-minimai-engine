@@ -192,6 +192,12 @@ sonolus_combo.ja = "Sonolusのコンボ"
 title.en = "Center Display Opacity"
 title.ja = "センター表示の不透明度"
 
+[options.judgment_counter_alpha]
+title.en = "Show judgment breakdown in watch mode"
+title.ja = "ウォッチモードで判定の内訳を表示"
+description.en = "Shows scores, judgments breakdown in watch mode, at this opacity (0%: off)."
+description.ja = "ウォッチモードで、スコアと判定の内訳をこの不透明度で表示します（0%でオフ）。"
+
 [options.judge_text]
 title.en = "Judge Text"
 title.ja = "判定表示"

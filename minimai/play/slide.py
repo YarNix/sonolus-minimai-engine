@@ -25,7 +25,7 @@ from minimai.lib.effect import emit_break_slide_end_sfx, emit_firework_sfx, repo
 from minimai.lib.firework import spawn_firework
 from minimai.lib.initialization import init_common
 from minimai.lib.slide_ok import spawn_slide_ok
-from minimai.lib.scoring import BaseWeight, add_note_to_total, report_score, is_challenge_over
+from minimai.lib.scoring import NoteCategory, add_note_to_total, report_score, is_challenge_over, get_note_weight
 from minimai.lib.game import ArcadeJudgment, Button, apply_button_mirror_option, is_mirror_option_reflection
 from minimai.lib.options import Options
 from minimai.lib.streams import STREAM_START_TIME, Streams
@@ -104,9 +104,13 @@ class BaseSlide(PlayArchetype):
     # When the end effects played, after the judgment.
     effect_time: float = exported(name="effectTime")
 
+    @property
+    def note_category(self) -> NoteCategory:
+        return NoteCategory.BREAK if is_break_slide(self.kind) else NoteCategory.SLIDE
+
     @classmethod
     def score_weight(cls) -> float:
-        return BaseWeight.SLIDE
+        return get_note_weight(NoteCategory.SLIDE)
 
     @property
     def segment_slide_time(self) -> float:
@@ -211,7 +215,7 @@ class BaseSlide(PlayArchetype):
         if self.is_chain_head:
             report_note_time(self.target_time)
         if self.is_scored:
-            add_note_to_total(self.score_weight(), is_break_slide(self.kind))
+            add_note_to_total(self.note_category)
 
     def initialize(self):
         Streams.slide_path_hidden[self.index][STREAM_START_TIME] = 0
@@ -235,7 +239,7 @@ class BaseSlide(PlayArchetype):
             # Judged in update_parallel
             # Report score here in sequential callback
             self.is_judgment_reported = True
-            report_score(self.score_weight(), is_break_slide(self.kind), self.judgment)
+            report_score(self.note_category, self.judgment)
         if (time() in self.input_interval
             and not self.judge_queues_finished
             and not self.is_judged):

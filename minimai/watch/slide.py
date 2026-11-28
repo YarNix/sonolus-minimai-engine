@@ -29,7 +29,7 @@ from minimai.lib.initialization import init_common
 from minimai.lib.layout import SLIDE_TRACK_POINTS, layout_button_firework_center, layout_slide_ok
 from minimai.lib.options import Options
 from minimai.lib.slide_ok import spawn_slide_ok
-from minimai.lib.scoring import BaseWeight, add_note_to_total
+from minimai.lib.scoring import NoteCategory, add_note_to_total, get_note_weight
 from minimai.lib.slide import (
     MAX_CHAIN_LENGTH,
     SLIDE_PATH_ALL_HIDDEN,
@@ -49,6 +49,7 @@ from minimai.lib.slide import (
     is_conn_slide_at,
 )
 from minimai.lib.streams import Streams
+from minimai.typing import override_archetype
 from minimai.watch.base import WatchScoredBase, get_challenge_end_time
 from minimai.watch.note import WatchBaseNote
 
@@ -71,11 +72,7 @@ class WatchBaseSlide(WatchScoredBase):
 
     # From the replay (final slides). Without one, a critical perfect when the star clears the
     # last area, and the end effects on arrival.
-    judged_time: float = imported(name="judgedTime")
-    arcade_judgment: ArcadeJudgment = imported(name="arcadeJudgment")
     effect_time: float = imported(name="effectTime")
-    standard_judgment: StandardImport.JUDGMENT
-    accuracy: StandardImport.ACCURACY
 
     kind: SlideKind = entity_data()
     start_time: float = entity_data()
@@ -86,9 +83,14 @@ class WatchBaseSlide(WatchScoredBase):
     chain_depth: int = entity_data()
     exit_time: float = entity_data()
 
+    @override_archetype()
+    @property
+    def note_category(self) -> NoteCategory:
+        return NoteCategory.BREAK if is_break_slide(self.kind) else NoteCategory.SLIDE
+
     @classmethod
     def score_weight(cls) -> float:
-        return BaseWeight.SLIDE
+        return get_note_weight(NoteCategory.SLIDE)
 
     @property
     def segment_slide_time(self) -> float:
@@ -154,7 +156,7 @@ class WatchBaseSlide(WatchScoredBase):
         if not self.is_scored:
             self.exit_time = get_conn_exit_time(self.index)
             return
-        add_note_to_total(self.score_weight(), is_break_slide(self.kind))
+        add_note_to_total(self.note_category)
         self.result.bucket = buckets.get_slide_bucket(self.kind)
         self.result.target_time = self.judgment_time
         if not is_replay():
@@ -162,7 +164,7 @@ class WatchBaseSlide(WatchScoredBase):
             self.judged_time = self.judgment_time
             self.effect_time = self.segment_end_time
             self.standard_judgment = Judgment.PERFECT
-            self.add_to_score_timeline(self.judged_time, self.score_weight(), is_break_slide(self.kind))
+        self.add_to_score_timeline()
         if not is_hit(self.arcade_judgment):
             self.result.bucket = Bucket(-1)
         elif self.result.bucket.id != -1:

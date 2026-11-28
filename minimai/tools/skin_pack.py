@@ -36,9 +36,10 @@ from minimai.lib.layout import (
     TOUCH_JUST_BORDER_SIZE,
     TOUCH_OVERLAP_BORDER_SIZE,
     TOUCH_POINT_SIZE,
+    WATCH_JUDGE_SIZE,
     WIFI_SLIDE_PATH_SIZES,
 )
-from minimai.lib.skin import COUNTER_ACHIEVEMENTS, COUNTER_GRADES, BaseSkin
+from minimai.lib.skin import BaseSkin
 from minimai.tools.imaging import build_sheet
 from minimai.tools.pack_config import (
     RESOURCES_DIR,
@@ -49,7 +50,7 @@ from minimai.tools.pack_config import (
     resolve,
     resolved_params,
 )
-from minimai.tools.schema import SkinConfig, SkinData, SpriteRecipe, Transform
+from minimai.tools.schema import SkinConfig, SkinData, SpriteFit, SpriteRecipe, Transform
 from minimai.tools.sprite_recipe import SourceFiles, build_sprite, check_recipe, combined_recipe, report_missing
 
 # Pillow is an optional extra (uv sync --extra tools): the image functions import it when they run.
@@ -58,13 +59,7 @@ if TYPE_CHECKING:
 
 SKINS_DIR = RESOURCES_DIR / "skins"
 DEFAULTS_PATH = Path(__file__).parent / "defaults" / "skin.toml"
-# Sprites the skin packs though the engine doesn't draw them yet: the counter's header words.
-EXTRA_SPRITES = (
-    "Mai Counter Header Combo",
-    *(f"Mai Counter Header Combo {grade}" for grade in COUNTER_GRADES),
-    *(f"Mai Counter Header Achievement {achievement}" for achievement in COUNTER_ACHIEVEMENTS),
-)
-SPRITE_NAMES: list[str] = [*BaseSkin._sprites_, *EXTRA_SPRITES]
+SPRITE_NAMES: list[str] = list(BaseSkin._sprites_)
 
 
 def px(value) -> list[int]:
@@ -95,6 +90,7 @@ LAYOUT_CELLS = {
     "slide_ok_curve_cell": px(SLIDE_OK_SIZES[0]),
     "slide_ok_straight_cell": px(SLIDE_OK_SIZES[1]),
     "slide_ok_wifi_cell": px(SLIDE_OK_SIZES[2]),
+    "watch_judge_box": px(WATCH_JUDGE_SIZE),
 }
 
 
@@ -121,7 +117,7 @@ def load_defaults() -> SkinConfig:
     names = set(defaults["sprites"])
     if names != set(SPRITE_NAMES):
         raise SystemExit(
-            f"{DEFAULTS_PATH.name} is out of step with BaseSkin (and EXTRA_SPRITES): "
+            f"{DEFAULTS_PATH.name} is out of step with BaseSkin: "
             f"missing {sorted(set(SPRITE_NAMES) - names)}, unknown {sorted(names - set(SPRITE_NAMES))}"
         )
     stale = {key: value for key, value in LAYOUT_CELLS.items() if defaults["params"].get(key) != value}
@@ -142,6 +138,31 @@ def sparse_transform(transform: Transform | None) -> Transform:
         row: {column: weight for column in CORNERS if (weight := transform.get(row, {}).get(column, 0))}
         for row in CORNERS
     }
+
+
+def fit_transform(fit: SpriteFit, image: Image.Image, scale: float) -> Transform:
+    """The transform that draws ``image`` with its ``rect`` filling the height of a ``box``-shaped quad, from the
+    quad's left edge; the rest of the image reaches out of the quad. ``rect`` is in canvas px (``scale`` texture
+    px each), the opaque area by default. Each corner is the same mix of the quad's corners in x and y, so the
+    fit holds however the quad is turned."""
+    if "rect" in fit:
+        x, y, _, h = (float(value) * scale for value in fit["rect"])
+    else:
+        bounds = image.getchannel("A").getbbox()
+        if bounds is None:
+            raise ValueError("fit: the image is empty")
+        x, y, h = bounds[0], bounds[1], bounds[3] - bounds[1]
+    box_w, box_h = (float(value) for value in fit["box"])
+    # Box px per image px; the quad is box_w × box_h of them.
+    k = box_h / h
+    left, right = -x * k / box_w, (image.width - x) * k / box_w
+    bottom, top = -(image.height - y - h) / h, 1 + y / h
+    transform: Transform = {}
+    for corner, (u, v) in enumerate(((left, bottom), (left, top), (right, top), (right, bottom)), start=1):
+        weights = ((1 - u) * (1 - v), (1 - u) * v, u * v, u * (1 - v))
+        for axis in "xy":
+            transform[f"{axis}{corner}"] = {f"{axis}{i}": round(weight, 6) for i, weight in enumerate(weights, start=1)}
+    return transform
 
 
 # ==== Recipes =====================================================================================
@@ -209,7 +230,10 @@ def pack_skin(name: str, source: Path, *, skins_dir: Path = SKINS_DIR) -> Path:
             missing[sprite] = recipe
             continue
         images[sprite] = image
-        transforms[sprite] = sparse_transform(recipe.get("transform"))
+        if "fit" in recipe:
+            transforms[sprite] = sparse_transform(fit_transform(recipe["fit"], image, float(recipe.get("scale", 1.0))))
+        else:
+            transforms[sprite] = sparse_transform(recipe.get("transform"))
     report_missing(missing)
     if not images:
         raise SystemExit(f"No sprites in {source}")

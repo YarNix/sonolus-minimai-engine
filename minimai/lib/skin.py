@@ -47,6 +47,8 @@ COUNTER_STYLE_FALLBACKS = (
     *("Green", "Yellow", "Red", "Silver"),
 )
 assert len(COUNTER_STYLE_FALLBACKS) == len(COUNTER_STYLES)
+# Watch mode's judgment rows, top to bottom.
+WATCH_JUDGES = ("Critical Perfect", "Perfect", "Great", "Good", "Miss", "Fast", "Late")
 # The preview's sensor group marks, under each column.
 PREVIEW_GROUP_LABELS = ("B", "C", "D", "E")
 # The preview's slide shape labels: sprite name, then the simai shape it shows. "^" isn't here: the
@@ -216,6 +218,8 @@ class BaseSkin:
     judge_great_late: Sprite = sprite("Mai Judge Great Late")
     judge_good_fast: Sprite = sprite("Mai Judge Good Fast")
     judge_good_late: Sprite = sprite("Mai Judge Good Late")
+    # By WATCH_JUDGES.
+    watch_judges: SpriteGroup = sprite_group(f"Mai Watch Judge {name}" for name in WATCH_JUDGES)
 
     firework_rays: SpriteGroup = sprite_group(f"Mai Firework Ray {i}" for i in range(1, 13))
     firework_ball: Sprite = sprite("Mai Firework Ball")
@@ -237,6 +241,16 @@ class BaseSkin:
     )
     # The life counter's backdrop, by COUNTER_LIFE_STATES.
     counter_lives: SpriteGroup = sprite_group(f"Mai Counter {state} Ring" for state in COUNTER_LIFE_STATES)
+    # The header words over the displays.
+    counter_combo_header: Sprite = sprite("Mai Counter Header Combo")
+    # By COUNTER_GRADES.
+    counter_grade_combo_headers: SpriteGroup = sprite_group(
+        f"Mai Counter Header Combo {grade}" for grade in COUNTER_GRADES
+    )
+    # By COUNTER_ACHIEVEMENTS.
+    counter_achievement_headers: SpriteGroup = sprite_group(
+        f"Mai Counter Header Achievement {achievement}" for achievement in COUNTER_ACHIEVEMENTS
+    )
 
     # By PREVIEW_GROUP_LABELS.
     preview_group_labels: SpriteGroup = sprite_group(f"Mai Preview Label {label}" for label in PREVIEW_GROUP_LABELS)

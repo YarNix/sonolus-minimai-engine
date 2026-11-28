@@ -8,7 +8,7 @@ ACTIVITY_MANAGER = "_ActivityManager"
 JUDGE_TEXT = "_JudgeText"
 FIREWORK = "_Firework"
 SLIDE_OK = "_SlideOK"
-CENTER_COUNTER = "_CenterCounter"
+COUNTERS = "_Counters"
 RING = "Ring"
 EACH_LINE = "EachLine"
 

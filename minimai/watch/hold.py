@@ -30,8 +30,9 @@ from minimai.lib.layout import (
 from minimai.lib.note import get_tap_appear_duration
 from minimai.lib.options import Options
 from minimai.lib.particle import destroy_hold_glow, spawn_tap_effect, update_hold_glow
-from minimai.lib.scoring import BaseWeight, add_note_to_total
+from minimai.lib.scoring import NoteCategory, add_note_to_total, get_note_weight
 from minimai.lib.streams import Streams
+from minimai.typing import override_archetype
 from minimai.watch.base import WatchButtonBase, get_challenge_end_time
 
 
@@ -41,22 +42,23 @@ class WatchBaseHold(WatchButtonBase):
     # Beats from the head to the end. 0 = the hold ends with its head.
     hold_duration: float = imported(name="holdDuration", default=0)
 
-    # From the replay. Without one, critical perfects at the head and end times.
+    # From the replay. Without one, a critical perfect at the head time.
     head_judged_time: float = imported(name="headJudgedTime")
     head_arcade_judgment: ArcadeJudgment = imported(name="headArcadeJudgment")
-    judged_time: float = imported(name="judgedTime")
-    arcade_judgment: ArcadeJudgment = imported(name="arcadeJudgment")
-    standard_judgment: StandardImport.JUDGMENT
-    accuracy: StandardImport.ACCURACY
 
     kind: HoldKind = entity_data()
     end_time: float = entity_data()
 
     glow: ParticleHandle = entity_memory()
 
+    @override_archetype()
+    @property
+    def note_category(self) -> NoteCategory:
+        return NoteCategory.BREAK if is_break_hold(self.kind) else NoteCategory.HOLD
+
     @classmethod
     def score_weight(cls) -> float:
-        return BaseWeight.HOLD
+        return get_note_weight(NoteCategory.HOLD)
 
     def preprocess(self):
         init_common()
@@ -73,7 +75,7 @@ class WatchBaseHold(WatchButtonBase):
         if not self.is_scored:
             return
         report_note_time(self.target_time)
-        add_note_to_total(self.score_weight(), is_break_hold(self.kind))
+        add_note_to_total(self.note_category)
         self.result.target_time = self.target_time
         if not is_replay():
             self.head_arcade_judgment = ArcadeJudgment.CRITICAL_PERFECT
@@ -81,7 +83,7 @@ class WatchBaseHold(WatchButtonBase):
             self.arcade_judgment = ArcadeJudgment.CRITICAL_PERFECT
             self.judged_time = self.end_time
             self.standard_judgment = Judgment.PERFECT
-            self.add_to_score_timeline(self.judged_time, self.score_weight(), is_break_hold(self.kind))
+        self.add_to_score_timeline()
         if not is_hit(self.head_arcade_judgment):
             self.result.bucket = Bucket(-1)
         elif self.result.bucket.id != -1:

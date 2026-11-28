@@ -34,6 +34,15 @@ class ItemJson(TypedDict):
 type Transform = dict[str, dict[str, float]]
 
 
+class SpriteFit(TypedDict, total=False):
+    """A skin sprite's ``fit``: the transform that draws a part of the image across the height of a box."""
+
+    # The box the engine draws the sprite in, skin px.
+    box: list[float]
+    # [x, y, w, h] of the image, canvas px; default the image's opaque area.
+    rect: list[float]
+
+
 class SkinSprite(TypedDict):
     name: str
     x: int
@@ -192,6 +201,8 @@ class SpriteRecipe(ImageRecipe, total=False):
     """A skin sprite's recipe (``[sprites."<name>"]``)."""
 
     transform: Transform
+    # Computes the transform instead.
+    fit: SpriteFit
 
 
 class ParticleSprite(ImageRecipe, total=False):

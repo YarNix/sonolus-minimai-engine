@@ -1084,6 +1084,10 @@ slide_ok_wifi_down = [
 "Mai Firework Ball" = { source = {}, canvas = { size = [512, 512], paint = [{ shape = "circle", radius = 170, fill = true, color = "#ffffffb0", blur = 40 }] } }
 "Mai Firework Sparkle" = { source = {}, canvas = { size = [104, 104], paint = [{ shape = "star", tips = 4, radius = 50, inner = 11, fill = true, color = "#ffffff" }] } }
 
+# ==== Watch judgment rows =========================================================================
+# Critical perfect is two lines: its PERFECT line (canvas px) fills the box.
+"Mai Watch Judge Critical Perfect" = { fit = { rect = [17, 29, 190, 48] } }
+
 # ==== Slide OK ====================================================================================
 # The words come from font_render (font_render.toml); the plate goes under them.
 "Mai Slide OK Curve R Critical Perfect" = { canvas = { paint = [{ shape = "polygon", points = "$slide_ok_curve_r", fill = true, color = "$critical", order = -1 }] } }

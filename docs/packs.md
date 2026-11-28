@@ -56,7 +56,7 @@ thumbnail = "art/cover.png"
 
 ## Skin
 
-Every sprite of the skin (`BaseSkin` in `lib/skin.py`, and the counter's [header words](#center-counter-sprites)) has a **recipe**: its source (usually a file in the skin's source) and the steps that turn it into the sprite. The default recipes are in [`minimai/tools/defaults/skin.toml`](../minimai/tools/defaults/skin.toml), which uses the same format as a `pack.toml`; the source's `pack.toml` is merged over it. The source is a folder or a zip file.
+Every sprite of the skin (`BaseSkin` in `lib/skin.py`) has a **recipe**: its source (usually a file in the skin's source) and the steps that turn it into the sprite. The default recipes are in [`minimai/tools/defaults/skin.toml`](../minimai/tools/defaults/skin.toml), which uses the same format as a `pack.toml`; the source's `pack.toml` is merged over it. The source is a folder or a zip file.
 
 ### Where a sprite comes from
 
@@ -92,6 +92,15 @@ Each combo and achievement display also has a header word: `Mai Counter Header C
 
 [font_render](font_render.md) draws every glyph and header word, and [art](arts.md) the rings.
 
+### Watch judgment rows
+
+Watch mode's judgment rows are labelled by `Mai Watch Judge <name>` (`Critical Perfect`, `Perfect`, `Great`, `Good`, `Miss`, `Fast`, `Late`). The engine draws each in the same box, see (`watch_judge_box`), at the row's left, and the sprite's transform decides how the image sits in it. By defaults use the judge text images
+
+```toml
+[sprites]
+"Mai Watch Judge Critical Perfect" = { fit = { rect = [17, 29, 190, 48] } }
+```
+
 ### `[texture]`
 
 | Key | Default | |
@@ -124,6 +133,7 @@ Values recipes refer to as `"$name"`; `"-$name"` is the value negated. Changing 
 | `line_scale` | 0.5 | the note guide lines' `scale` |
 | `border_bar_radius`, `border_bar_width`, `border_bar_length` | 66.5, 8, 52 | the touch hold border bars: the band's middle from the border's center (`"auto"` measures it), and the strip's size |
 | `*_cell` | from `lib/layout.py` | the canvas sizes; the tool checks them against the layout |
+| `watch_judge_box` | `[150, 32]` | the box the engine draws the [watch judgment rows](#watch-judgment-rows) in |
 | `bar_transform` | | the border bars' sprite transform |
 
 New params can be added and used in any recipe.
@@ -145,6 +155,7 @@ One table per sprite: its **recipe**. Any value may be a `"$param"`. The particl
 | `levels` | `{ multiply = 1.0, add = 0 }`: `rgb × multiply + add` (0–255), alpha kept |
 | `scale` | texture px per canvas px, the last step (default 1): `0.5` halves the texture, and the engine still draws the sprite at its layout size |
 | `transform` | the Sonolus sprite transform (`x1`–`y4`, each a table of weights; missing weights are 0); default identity. `data.json` keeps only the non-zero weights |
+| `fit` | `{ box = [w, h], rect = [x, y, w, h] }`: computes the `transform` instead, so the image's `rect` (canvas px) fills the height of a quad shaped like `box` (the size the engine draws it at), from the quad's left edge, the rest of the image reaching out of the quad. Each corner is the same mix of the quad's corners in x and y, so it holds however the engine turns the quad |
 | `skip` | `true` leaves the sprite out |
 
 Keys the tool doesn't know are reported and ignored.

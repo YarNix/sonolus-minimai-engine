@@ -31,7 +31,7 @@ from minimai.lib.judge_text import button_slot, spawn_judge_text
 from minimai.lib.layout import layout_button_firework_center, layout_button_judge_text, layout_tap_effect
 from minimai.lib.particle import spawn_tap_effect
 from minimai.lib.firework import spawn_firework
-from minimai.lib.scoring import BaseWeight, add_note_to_total, report_score, is_challenge_over
+from minimai.lib.scoring import NoteCategory, add_note_to_total, report_score, is_challenge_over, get_note_weight
 from minimai.play.base_input import BaseInputMemory, ButtonBaseInput
 
 
@@ -53,9 +53,13 @@ class BaseNote(ButtonBaseInput):
     judged_time: float = exported(name="judgedTime")
     arcade_judgment: ArcadeJudgment = exported(name="arcadeJudgment")
 
+    @property
+    def note_category(self) -> NoteCategory:
+        return NoteCategory.BREAK if is_break(self.kind) else NoteCategory.TAP
+
     @classmethod
     def score_weight(cls) -> float:
-        return BaseWeight.TAP
+        return get_note_weight(NoteCategory.TAP)
 
     def spawn_order(self) -> float:
         return self.start_time
@@ -82,7 +86,7 @@ class BaseNote(ButtonBaseInput):
 
         if self.is_scored:
             report_note_time(self.target_time)
-            add_note_to_total(self.score_weight(), is_break(self.kind))
+            add_note_to_total(self.note_category)
 
     def initialize(self):
         if is_challenge_over():
@@ -104,7 +108,7 @@ class BaseNote(ButtonBaseInput):
         if self.is_judged:
             # Judged in update_parallel
             # Despawn deferred until the score is reported
-            report_score(self.score_weight(), is_break(self.kind), self.judgment)
+            report_score(self.note_category, self.judgment)
             self.despawn = True
             return
         if self.is_scored and time() in self.input_interval and self.captured_touch_id == 0:
@@ -158,7 +162,7 @@ class BaseNote(ButtonBaseInput):
         self.emit_hit_sfx(judgment, actual_time, scheduled=False)
         self.judgment = judgment
         self.export_judgment()
-        report_score(self.score_weight(), is_break(self.kind), judgment)
+        report_score(self.note_category, judgment)
         self.despawn = True
 
     def handle_hit(self):
