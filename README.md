@@ -12,6 +12,20 @@ Python 3.13 or newer is required.
 4. Run `sonolus-py dev minimai.project`.
 5. Connect Sonolus to the address it prints.
 
+## npm Package
+
+The `js/` folder contains the engine package: the built engine files, and the simai to level data converter with the engine's scoring rules.
+
+```sh
+uv run sonolus-py build minimai.project
+cd js
+npm ci
+npm run generate   # after changing archetypes or scoring
+npm run goldens    # after changing simai.py or level_builder.py
+npm test
+npm run build
+```
+
 ## Custom Resources
 
 A pack gives the engine sprites, clips and effects by these names. Where one is missing, the engine uses its fallback (`->`) or skips it. The pack tools build packs from config ([docs/packs.md](docs/packs.md)).

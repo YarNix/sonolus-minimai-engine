@@ -1,0 +1,51 @@
+name: Publish Package
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  id-token: write # npm trusted publishing
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync
+      - name: Build engine
+        run: uv run sonolus-py build minimai.project
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          registry-url: 'https://registry.npmjs.org'
+      - name: Update npm
+        run: npm install -g npm@latest
+      - run: npm ci
+        working-directory: ./js
+
+      - name: Generated files are current
+        working-directory: ./js
+        run: |
+          npm run generate
+          git diff --exit-code -- src/archetypes.generated.ts src/scoring.generated.ts \
+            || { echo '::error::run `npm run generate` in js/ and commit the result before tagging'; exit 1; }
+      - run: npm run goldens
+        working-directory: ./js
+      - run: npm run check-type
+        working-directory: ./js
+      - run: npm test
+        working-directory: ./js
+
+      - run: npm run version -- ${{ github.ref_name }}
+        working-directory: ./js
+      - run: npm run build
+        working-directory: ./js
+      - run: npm publish
+        working-directory: ./js

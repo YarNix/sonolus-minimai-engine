@@ -1,0 +1,51 @@
+name: Check
+
+on:
+  push:
+    branches: ['master']
+  pull_request:
+    branches: ['master']
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync
+      - name: Build engine
+        run: uv run sonolus-py build minimai.project
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: js/package-lock.json
+      - run: npm ci
+        working-directory: ./js
+
+      # The generated tables must match the engine they ship with.
+      - name: Generated files are current
+        working-directory: ./js
+        run: |
+          npm run generate
+          git diff --exit-code -- src/archetypes.generated.ts src/scoring.generated.ts \
+            || { echo '::error::run `npm run generate` in js/ and commit the result'; exit 1; }
+      - run: npm run goldens
+        working-directory: ./js
+      - run: npm run check-type
+        working-directory: ./js
+      - run: npm run check-lint
+        working-directory: ./js
+      - run: npm test
+        working-directory: ./js
+      - run: npm run build
+        working-directory: ./js
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: minimai-engine
+          path: build/dist/engine/

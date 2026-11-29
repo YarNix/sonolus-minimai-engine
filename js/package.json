@@ -1,0 +1,47 @@
+{
+  "name": "sonolus-minimai-engine",
+  "version": "0.0.0",
+  "description": "A maimai-style engine for Sonolus, with its simai to level data converter",
+  "author": "yarnix",
+  "repository": "github:YarNix/sonolus-minimai-engine",
+  "license": "GPL-3.0-only",
+  "keywords": [
+    "Sonolus"
+  ],
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./dist/index.js",
+    "./EngineConfiguration": "./dist/EngineConfiguration",
+    "./EnginePlayData": "./dist/EnginePlayData",
+    "./EngineWatchData": "./dist/EngineWatchData",
+    "./EnginePreviewData": "./dist/EnginePreviewData",
+    "./EngineTutorialData": "./dist/EngineTutorialData",
+    "./EngineRom": "./dist/EngineRom",
+    "./EngineThumbnail": "./dist/thumbnail.png"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "check-type": "tsc -p . --noEmit && tsc -p tests --noEmit",
+    "check-lint": "oxlint --type-aware",
+    "test": "node --import tsx --test tests/*.test.ts",
+    "generate": "uv run --project .. python tools/archetypes.py .. src/archetypes.generated.ts",
+    "goldens": "uv run --project .. python tools/golden_levels.py .. fixtures/levels fixtures/maidata.txt",
+    "version": "node ./version.js",
+    "build": "node ./build.js --clean && tsc -p . && node ./build.js"
+  },
+  "dependencies": {
+    "@sonolus/core": "~7.16.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "oxlint": "^1.94.0",
+    "oxlint-tsgolint": "^7.0.2007",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}

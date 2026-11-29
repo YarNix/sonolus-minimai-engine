@@ -18,3 +18,8 @@ tmp/
 # Made by the build and the drawing tools (python main.py clean removes them)
 resources/backgrounds/level-*/
 .drawn.json
+
+# The npm package (js/): dependencies, build output
+js/node_modules/
+js/dist/
+js/fixtures/levels/
