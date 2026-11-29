@@ -3,7 +3,7 @@ name = "minimai"
 version = "0.1.0"
 description = "Minimai Sonolus Engine"
 readme = "README.md"
-license = "MIT"
+license = "GPL-3.0-only"
 license-files = ["LICENSE"]
 requires-python = ">=3.13"
 dependencies = [

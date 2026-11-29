@@ -146,7 +146,7 @@ A pack gives the engine sprites, clips and effects by these names. Where one is 
 
 ## License
 
-Minimai's code is under the [MIT License](LICENSE). The packs in `resources/` keep their own terms:
+Minimai's code is under the [GNU General Public License v3.0](LICENSE). The packs in `resources/` keep their own terms:
 
 - The Pixel skin and 8-Bit effect are under the MIT License in [resources/LICENSE.txt](resources/LICENSE.txt).
 - The Minimai Flat packs are drawn from config, with the M PLUS Rounded 1c font under the SIL Open Font License ([OFL.txt](minimai/resources/flat/fonts/OFL.txt)) and CC0 sounds.
