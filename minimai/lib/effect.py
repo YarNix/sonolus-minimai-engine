@@ -195,9 +195,14 @@ def emit_break_slide_end_sfx(judgment: ArcadeJudgment, at: float, scheduled: boo
         emit_sfx(Effects.break_critical, at, scheduled, BREAK_CRITICAL_DISTANCE)
 
 
+def get_guide_offset() -> float:
+    """Seconds: Guide Sound Offset, for the guide and count-in."""
+    return Options.guide_sound_offset / 1000
+
+
 def schedule_guide_sfx(at: float):
     if Options.guide_sound and Effects.guide.is_available:
-        Effects.guide.schedule(at + GUIDE_OFFSET, SFX_DISTANCE)
+        Effects.guide.schedule(at + GUIDE_OFFSET + get_guide_offset(), SFX_DISTANCE)
 
 
 @level_memory
@@ -227,22 +232,24 @@ def schedule_count_in(bpm: float, first_note_time: float):
     
     Count in usually ends at beat 0 (time 0).
     If the first tick would be too early, the ticks move later;
-    If the later ticks would be after the first note, they are removed."""
+    If the later ticks would be after the first note, they are removed.
+    Guide Sound Offset moves them like the guide; the earliest bound applies to where they play."""
     if not Options.guide_sound or not Effects.count_in.is_available:
         return
     # Also false for NaN.
     if not 0 < bpm < 1e6:
         return
     interval = 60 / bpm
+    offset = get_guide_offset()
     ticks = COUNT_IN_TICKS
     while ticks > 0:
-        minimum_beat = COUNT_IN_EARLIEST_TIME / interval
+        minimum_beat = (COUNT_IN_EARLIEST_TIME - offset) / interval
         beats = ticks - 1  # First beat already included
         # rounding slack keeps a tick that lands right on the bound
         last_beat = max(0, ceil(minimum_beat + beats + 1 - 1e-6))
         if (last_beat * interval) <= first_note_time:
             for tick in range(ticks, 0, -1):
-                Effects.count_in.schedule((last_beat - tick) * interval, SFX_DISTANCE)
+                Effects.count_in.schedule((last_beat - tick) * interval + offset, SFX_DISTANCE)
             return
         ticks -= 1
 

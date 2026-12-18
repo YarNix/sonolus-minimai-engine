@@ -98,6 +98,12 @@ title.ja = "ガイド音"
 description.en = "A sound at every note, plus a count-in."
 description.ja = "すべてのノーツのタイミングで鳴る音と、カウントイン。"
 
+[options.guide_sound_offset]
+title.en = "Guide Sound Offset"
+title.ja = "ガイド音のタイミング"
+description.en = "Moves the guide sound and count-in: negative earlier, positive later."
+description.ja = "ガイド音とカウントインのタイミングをずらします。マイナスで早く、プラスで遅くなります。"
+
 [options.tap_sound]
 title.en = "Tap/Hold Sound"
 title.ja = "タップ・ホールド音"

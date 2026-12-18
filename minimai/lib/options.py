@@ -161,6 +161,16 @@ class Options:
         category=audio,
         default=True,
     )
+    guide_sound_offset: float = slider_option(
+        name="Guide Sound Offset",
+        scope="Maimai",
+        category=audio,
+        default=0,
+        min=-500,
+        max=500,
+        step=1,
+        unit=StandardText.MILLISECOND_UNIT,
+    )
     tap_sound: bool = toggle_option(
         name="Tap/Hold Sound",
         scope="Maimai",
