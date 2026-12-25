@@ -245,6 +245,16 @@ class Options:
         step=0.05,
         unit=StandardText.PERCENTAGE_UNIT,
     )
+    firework_alpha: float = slider_option(
+        name="Firework Opacity",
+        scope="Maimai",
+        category=graphics,
+        default=0.8,
+        min=0,
+        max=1,
+        step=0.01,
+        unit=StandardText.PERCENTAGE_UNIT,
+    )
     strict_slide_judgment: bool = toggle_option(
         name="Strict Slide Judgment",
         scope="Maimai",

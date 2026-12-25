@@ -38,8 +38,6 @@ FIREWORK_RAY_OUT = (0.82, 1.0)
 # circle as they move out): their inner end goes out to this part of their length.
 FIREWORK_RAY_RECEDE = (0.7, 1.0)
 FIREWORK_RAY_RECEDE_LENGTH = 0.8
-# The rays are a little see-through.
-FIREWORK_RAY_ALPHA = 0.8
 # The ray starts at this part of its length.
 FIREWORK_RAY_START_LENGTH = 0.7
 FIREWORK_BALL_IN = 0.03
@@ -87,18 +85,18 @@ def noise(seed: float, i: int, k: int) -> float:
 
 
 def draw_firework(center: Vec2, start_time: float, seed: float):
+    # Every part fades from the Firework Opacity option.
+    base = Options.firework_alpha
+    if base <= 0:
+        return
     age = (time() - start_time) * Options.effect_animation_speed
-    draw_rays(center, start_time, seed, age)
-    draw_balls(center, start_time, age)
-    draw_sparkles(center, start_time, seed, age)
+    draw_rays(center, start_time, seed, age, base)
+    draw_balls(center, start_time, age, base)
+    draw_sparkles(center, start_time, seed, age, base)
 
 
-def draw_rays(center: Vec2, start_time: float, seed: float, age: float):
-    alpha = (
-        FIREWORK_RAY_ALPHA
-        * remap_clamped(*FIREWORK_RAY_IN, 0, 1, age)
-        * remap_clamped(*FIREWORK_RAY_OUT, 1, 0, age)
-    )
+def draw_rays(center: Vec2, start_time: float, seed: float, age: float, base: float):
+    alpha = base * remap_clamped(*FIREWORK_RAY_IN, 0, 1, age) * remap_clamped(*FIREWORK_RAY_OUT, 1, 0, age)
     if alpha <= 0:
         return
     length = remap_clamped(*FIREWORK_RAY_GROW, FIREWORK_RAY_START_LENGTH, 1, age)
@@ -120,8 +118,8 @@ def draw_rays(center: Vec2, start_time: float, seed: float, age: float):
         )
 
 
-def draw_balls(center: Vec2, start_time: float, age: float):
-    alpha = remap_clamped(*FIREWORK_BALL_OUT, 1, 0, age)
+def draw_balls(center: Vec2, start_time: float, age: float, base: float):
+    alpha = base * remap_clamped(*FIREWORK_BALL_OUT, 1, 0, age)
     if alpha > 0:
         scale = remap_clamped(0, FIREWORK_BALL_IN, 0.85, 1, age)
         ActiveSkin.firework_ball.draw(
@@ -135,11 +133,11 @@ def draw_balls(center: Vec2, start_time: float, age: float):
         ActiveSkin.firework_ball_pale.draw(
             layout_firework_ball(center, FIREWORK_PALE_BALL_SIZE, scale),
             get_z(LAYER_FIREWORK, start_time, Z_PALE_BALL, invert_time=True).tuple,
-            pale * FIREWORK_PALE_BALL_ALPHA,
+            base * pale * FIREWORK_PALE_BALL_ALPHA,
         )
 
 
-def draw_sparkles(center: Vec2, start_time: float, seed: float, age: float):
+def draw_sparkles(center: Vec2, start_time: float, seed: float, age: float, base: float):
     for i in range(FIREWORK_INNER_SPARKLES + FIREWORK_OUTER_SPARKLES):
         inner = i < FIREWORK_INNER_SPARKLES
         first = FIREWORK_OUTER_SPARKLE_START[0]
@@ -164,4 +162,5 @@ def draw_sparkles(center: Vec2, start_time: float, seed: float, age: float):
             ActiveSkin.firework_sparkle.draw(
                 layout_firework_sparkle(center, angle, distance, scale),
                 get_z(LAYER_FIREWORK, start_time, Z_SPARKLE, i, invert_time=True).tuple,
+                base,
             )

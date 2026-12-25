@@ -150,6 +150,10 @@ description.ja = "花火。"
 title.en = "Effect Animation Speed"
 title.ja = "エフェクトの速さ"
 
+[options.firework_alpha]
+title.en = "Firework Opacity"
+title.ja = "花火の不透明度"
+
 [options.strict_slide_judgment]
 title.en = "Strict Slide Judgment"
 title.ja = "厳密なスライド判定"
