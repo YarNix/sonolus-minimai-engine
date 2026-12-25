@@ -31,7 +31,7 @@ class Options:
         category=gameplay,
         default=6,
         min=1,
-        max=11,
+        max=14,
         step=0.05,
     )
     touch_speed: float = slider_option(
@@ -40,7 +40,7 @@ class Options:
         category=gameplay,
         default=6,
         min=1,
-        max=11,
+        max=14,
         step=0.05,
     )
     slide_fade_offset: float = slider_option(
